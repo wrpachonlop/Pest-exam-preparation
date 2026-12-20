@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BC Structural Pesticide Exam Simulator</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-bg: rgba(56, 189, 248, 0.14);
+      --pass: #22c55e;
+      --pass-bg: rgba(34, 197, 94, 0.15);
+      --fail: #ef4444;
+      --fail-bg: rgba(239, 68, 68, 0.15);
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.15);
+      --border: #334155;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      font-weight: 800;
+      margin-bottom: 0.25rem;
+      letter-spacing: -0.01em;
+    }
+
+    header p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .stats-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 0.85rem 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .stats-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      margin-bottom: 0.55rem;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .badge {
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+    }
+
+    .badge-pass { background: var(--pass-bg); color: var(--pass); }
+    .badge-fail { background: var(--fail-bg); color: var(--fail); }
+    .badge-neutral { background: var(--accent-bg); color: var(--accent); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); }
+
+    .progress-track {
+      position: relative;
+      width: 100%;
+      height: 10px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.3s ease, background 0.3s ease;
+    }
+
+    .pass-marker {
+      position: absolute;
+      left: 75%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--text);
+      opacity: 0.7;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .section-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 0.65rem;
+      font-weight: 700;
+    }
+
+    .chip-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .chip {
+      background: #0f172a;
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      border-radius: 999px;
+      padding: 0.45rem 0.85rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip:hover {
+      border-color: var(--accent);
+    }
+
+    .chip.active {
+      background: var(--accent-bg);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .best-score-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .best-score-box strong {
+      color: var(--text);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+      font-size: 0.9rem;
+      color: var(--text);
+      gap: 0.75rem;
+    }
+
+    .q-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      gap: 0.5rem;
+    }
+
+    .star-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 0.25rem 0.55rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .star-btn.saved {
+      color: var(--warn);
+      border-color: var(--warn);
+      background: var(--warn-bg);
+    }
+
+    .q-text {
+      font-size: 1.08rem;
+      line-height: 1.5;
+      font-weight: 600;
+      margin-bottom: 1.15rem;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      background: #0f172a;
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+      font-size: 0.96rem;
+      line-height: 1.4;
+      cursor: pointer;
+      display: flex;
+      gap: 0.65rem;
+      align-items: flex-start;
+      transition: all 0.15s ease;
+    }
+
+    .option-key {
+      font-weight: 700;
+      color: var(--muted);
+      font-size: 0.85rem;
+      min-width: 1.1rem;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--card-hover);
+    }
+
+    .option-btn.correct {
+      border-color: var(--pass);
+      background: var(--pass-bg);
+      color: #dcfce7;
+    }
+
+    .option-btn.incorrect {
+      border-color: var(--fail);
+      background: var(--fail-bg);
+      color: #fee2e2;
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .explanation {
+      margin-top: 1rem;
+      padding: 0.9rem 1rem;
+      border-radius: 10px;
+      background: var(--accent-bg);
+      border-left: 4px solid var(--accent);
+      font-size: 0.9rem;
+      line-height: 1.45;
+      display: none;
+    }
+
+    .explanation.show {
+      display: block;
+    }
+
+    .actions {
+      display: flex;
+      gap: 0.65rem;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      flex: 1;
+      min-width: 120px;
+      padding: 0.9rem 1rem;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.96rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .btn:active { opacity: 0.85; }
+    .btn-primary { background: var(--accent); color: #0f172a; }
+    .btn-secondary { background: var(--card-hover); color: var(--text); }
+    .btn-danger { background: var(--fail-bg); color: var(--fail); border: 1px solid var(--fail); }
+    .btn-warn { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn); }
+
+    .hidden { display: none !important; }
+
+    .result-score {
+      text-align: center;
+      padding: 1.25rem 0 0.75rem;
+    }
+
+    .result-score .big-pct {
+      font-size: 3.4rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .result-score .status {
+      display: inline-block;
+      margin-top: 0.5rem;
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 0.35rem 1rem;
+      border-radius: 999px;
+    }
+
+    .result-details {
+      text-align: center;
+      color: var(--muted);
+      margin-bottom: 1.25rem;
+      font-size: 0.95rem;
+    }
+
+    .breakdown {
+      margin-top: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .breakdown-item {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.6rem 0.85rem;
+    }
+
+    .breakdown-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .mini-track {
+      height: 6px;
+      background: var(--card);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .mini-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 0.5rem;
+      padding-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>BC Structural Pesticide Exam</h1>
+      <p>83 Questions • Randomized • Pass Mark: 75%</p>
+    </header>
+
+    <!-- Live Score Bar -->
+    <div id="stats-bar" class="stats-bar hidden">
+      <div class="stats-row">
+        <span id="progress-text">Question 1 / 83</span>
+        <span id="timer-text" class="badge badge-neutral">03:00:00</span>
+        <span id="score-text">0 / 0 (0.0%)</span>
+        <span id="status-badge" class="badge badge-neutral">Target: 75%</span>
+      </div>
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill"></div>
+        <div class="pass-marker" title="75% Pass Mark"></div>
+      </div>
+    </div>
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="card">
+      <div class="best-score-box">
+        <span>Best full-exam score: <strong id="best-score-label">—</strong></span>
+        <span>Saved (★): <strong id="saved-count-label">0</strong></span>
+      </div>
+
+      <div class="section-title">1. Choose Category</div>
+      <div id="category-chips" class="chip-grid"></div>
+
+      <div class="section-title">2. Options</div>
+      <div class="toggle-row">
+        <label for="timer-toggle">Use 3-hour exam countdown timer</label>
+        <input type="checkbox" id="timer-toggle" checked />
+      </div>
+
+      <div class="actions" style="flex-direction:column;">
+        <button id="start-btn" class="btn btn-primary" onclick="startQuiz('selected')">Start Practice (83 Questions)</button>
+        <button id="start-saved-btn" class="btn btn-warn hidden" onclick="startQuiz('saved')">Practice Saved Questions (★)</button>
+      </div>
+    </div>
+
+    <!-- Quiz Screen -->
+    <div id="quiz-screen" class="card hidden">
+      <div class="q-meta">
+        <span id="q-category">Category</span>
+        <div style="display:flex; align-items:center; gap:0.5rem;">
+          <span id="q-original">#1</span>
+          <button id="star-btn" class="star-btn" onclick="toggleSaveCurrent()">☆ Save</button>
+        </div>
+      </div>
+      <div id="q-text" class="q-text"></div>
+      <div id="options-container" class="options"></div>
+      <div id="explanation-box" class="explanation"></div>
+      <div class="actions">
+        <button class="btn btn-secondary" onclick="goHome()">Menu</button>
+        <button id="next-btn" class="btn btn-primary hidden" onclick="nextQuestion()">Next Question →</button>
+      </div>
+    </div>
+
+    <!-- Result Screen -->
+    <div id="result-screen" class="card hidden">
+      <div class="result-score">
+        <div id="final-pct" class="big-pct">0%</div>
+        <div id="final-status" class="status">PASS</div>
+      </div>
+      <p id="final-details" class="result-details"></p>
+
+      <div class="section-title">Score Breakdown by Category</div>
+      <div id="category-breakdown" class="breakdown"></div>
+
+      <div class="actions" style="flex-direction:column; margin-top:1.25rem;">
+        <button id="retry-wrong-btn" class="btn btn-danger hidden" onclick="startQuiz('missed')">Practice Missed Questions Only</button>
+        <button class="btn btn-primary" onclick="startQuiz('selected')">Restart Same Selection (New Shuffle)</button>
+        <button class="btn btn-secondary" onclick="goHome()">Back to Menu</button>
+      </div>
+    </div>
+
+    <footer>
+      Keyboard shortcuts: 1–4 to answer • Enter / → for next • Study aid based on BC IPM, CPEP Core, Dragnet® & Tempo® labels
+    </footer>
+  </div>
+
+  <script>
+    const ALL_QUESTIONS = [
+      { id: 1, cat: "Legislation", q: "Is a valid pesticide applicator certificate or licence required every time commercial pesticides are applied for hire in British Columbia?", opts: ["Yes, unless specifically exempted by regulation", "No, only when applying Restricted-class pesticides", "No, only if the application exceeds 10 litres", "Only when working outdoors"], ans: 0, exp: "Under the BC Integrated Pest Management (IPM) Act, commercial/structural pesticide applications generally require certification/licensing." },
+      { id: 2, cat: "Legislation", q: "In addition to provincial pesticide regulations, must a pest control applicator check and comply with municipal bylaws or building licence requirements?", opts: ["No, provincial law overrides all local rules", "Yes, applicators must comply with applicable municipal permits and bylaws", "Only for agricultural applications", "Only inside federal buildings"], ans: 1, exp: "Applicators must follow federal, provincial, and municipal regulations." },
+      { id: 3, cat: "Labels", q: "According to the Dragnet® label, when should Dragnet® be mixed with water for ant treatments?", opts: ["At least 24 hours before application", "Immediately before application", "Mixed once a month and stored in the tank", "It is never mixed with water"], ans: 1, exp: "Mix Dragnet® with water immediately before application; do not store diluted mixes long-term." },
+      { id: 4, cat: "Formulations", q: "Which of the following statements about pesticide dust formulations (except certain specialized/silica-based products) is generally true?", opts: ["They must be dissolved in hot water before use", "They are ready-to-use and should not be dissolved or mixed with water", "They are primarily applied through hydraulic boom sprayers", "They evaporate completely within 5 minutes"], ans: 1, exp: "Dusts are dry, ready-to-use formulations meant to be applied directly with a duster." },
+      { id: 5, cat: "Labels", q: "What is the main advantage of knowing which chemical family (group) a pesticide belongs to?", opts: ["It allows you to mix any two products safely", "It provides similar guidelines for handling, toxicity, and resistance management", "It eliminates the need to read the label", "It guarantees the product is non-toxic to humans"], ans: 1, exp: "Pesticides in the same chemical group generally share similar handling precautions, toxicity, and mode of action." },
+      { id: 6, cat: "Labels", q: "How is the active ingredient primarily identified on a Canadian pesticide label?", opts: ["By the distributor's phone number", "By its common name (along with its guarantee/percentage) on the principal display panel", "By the colour of the container cap", "By the batch manufacturing code"], ans: 1, exp: "The active ingredient is listed by its common name and concentration on the front panel of the label." },
+      { id: 7, cat: "IPM & Pests", q: "Based on the IPM Manual for Structural Pests in BC, a large ant (5 mm or larger) with a single node on the waist and an evenly rounded thorax is most likely a:", opts: ["Pharaoh ant", "Pavement ant", "Carpenter ant", "Thief ant"], ans: 2, exp: "Carpenter ants are large (typically 5 mm+) with one node and a smoothly rounded thorax." },
+      { id: 8, cat: "IPM & Pests", q: "Which small, fast-reproducing cockroach (often called a 'superbug', nymphs ~1.5 mm) has two dark longitudinal stripes behind its head?", opts: ["American cockroach", "Oriental cockroach", "German cockroach", "Brown-banded cockroach"], ans: 2, exp: "The German cockroach is the most common indoor pest cockroach in BC and is identified by two dark stripes behind the head." },
+      { id: 9, cat: "IPM & Pests", q: "Small, rod-shaped dark animal droppings measuring approximately 5–6 mm long with pointed ends are characteristic of a:", opts: ["Norway rat", "Roof rat", "House mouse", "Squirrel"], ans: 2, exp: "House mouse droppings are about 5–6 mm long with pointed ends (rat droppings are larger)." },
+      { id: 10, cat: "IPM & Pests", q: "True or False: All carpenter ants belong to only 10 species worldwide.", opts: ["True", "False"], ans: 1, exp: "False — there are far more than 10 species of carpenter ants." },
+      { id: 11, cat: "IPM & Pests", q: "True or False: Carpenter ants never nest near washrooms or other areas with water and moisture.", opts: ["True", "False"], ans: 1, exp: "False — carpenter ants often prefer moist or water-damaged wood near plumbing and washrooms." },
+      { id: 12, cat: "IPM & Pests", q: "Why are bed bugs difficult to completely eliminate with a single baseboard spray?", opts: ["They fly away when sprayed", "They hide deep in cracks, crevices, mattress seams, and baseboards where sprays may not reach", "They live only outdoors in soil", "They are completely immune to heat"], ans: 1, exp: "Because they hide in tiny cracks and baseboards, missed bed bugs often survive single residual sprays." },
+      { id: 13, cat: "IPM & Pests", q: "After controlling roof rats around commercial buildings or interiors, why should dead rodent bodies be removed promptly?", opts: ["To prevent secondary poisoning of pets/wildlife and avoid odour/fly issues", "Because they turn into nests for termites", "It is prohibited to leave traps near walls", "They dissolve into the flooring"], ans: 0, exp: "Removing dead carcasses prevents scavenging pets/animals from ingesting rodenticides." },
+      { id: 14, cat: "IPM & Pests", q: "Which structural pest is flat, reddish-brown, wingless, and roughly the size and shape of an apple seed?", opts: ["Carpet beetle", "Bed bug", "Flea", "Silverfish"], ans: 1, exp: "Adult bed bugs are oval, flat, reddish-brown, and roughly the size of an apple seed." },
+      { id: 15, cat: "IPM & Pests", q: "A small pantry moth with two-toned wings (pale tan inner half and reddish-brown outer half) infesting dried grains or cereals is the:", opts: ["Webbing clothes moth", "Indian meal moth", "House fly", "Fungus gnat"], ans: 1, exp: "Indian meal moths are identified by their distinctive two-toned wings." },
+      { id: 16, cat: "IPM & Pests", q: "Which structural pest is commonly controlled using whole-room or targeted high-heat treatments?", opts: ["Norway rats", "Bed bugs", "House mice", "Pigeons"], ans: 1, exp: "Heat treatment is a widely used non-chemical method to kill all life stages of bed bugs." },
+      { id: 17, cat: "IPM & Pests", q: "What is the most effective control method for Pharaoh ants?", opts: ["Spraying residual pyrethroid aerosols along trails", "Using slow-acting bait stations placed along foraging trails", "Fogging the entire room", "Pouring boiling water into electrical outlets"], ans: 1, exp: "Slow-acting baits allow workers to carry the toxicant back to the colony; repellent sprays cause budding." },
+      { id: 18, cat: "IPM & Pests", q: "True or False: Boric acid works primarily by repelling cockroaches away from treated cracks and crevices.", opts: ["True", "False"], ans: 1, exp: "False — boric acid is a non-repellent dust that cockroaches walk through and ingest." },
+      { id: 19, cat: "IPM & Pests", q: "If you suspect you picked up a bed bug while on vacation, what is a recommended immediate action for your luggage upon returning home?", opts: ["Leave it open on your bed", "Place the luggage inside a sealed plastic bag until it can be inspected and treated", "Store it inside the bathroom linen closet", "Spray it with household air freshener"], ans: 1, exp: "Sealing luggage in a plastic bag prevents hitchhiking bed bugs from spreading." },
+      { id: 20, cat: "IPM & Pests", q: "What is the most important first step in controlling an infestation of 3 mm brown pantry beetles?", opts: ["Immediately apply a broadcast aerosol spray", "Inspect to locate the source, discard infested food products, and vacuum the area", "Close all windows for 7 days", "Place rodent bait stations inside the cabinets"], ans: 1, exp: "Sanitation (finding and discarding the infested food source and vacuuming) is the core of stored-product pest control." },
+      { id: 21, cat: "IPM & Pests", q: "How do anticoagulant rodenticide bait blocks kill rodents?", opts: ["By causing instant paralysis", "By preventing the blood from clotting (internal bleeding)", "By blocking the rodent's airway immediately", "By dehydrating the skin on contact"], ans: 1, exp: "Anticoagulants interfere with vitamin K, preventing blood from clotting." },
+      { id: 22, cat: "IPM & Pests", q: "When treating an infested apartment suite in a multi-unit building, which surrounding suites should also be inspected/treated?", opts: ["Only the ground floor lobby", "Adjacent suites on the sides, above, and below (the 'cross' pattern)", "Only suites with balconies", "None, only the reported suite"], ans: 1, exp: "Treating/inspecting in a cross pattern (sides, above, below) prevents pests from migrating to neighbouring suites." },
+      { id: 23, cat: "Labels", q: "On a Canadian pesticide label, what level of hazard does the signal word WARNING indicate?", opts: ["Slight hazard", "Moderate hazard", "Extreme/high hazard", "No hazard"], ans: 1, exp: "CAUTION = slight, WARNING = moderate, DANGER = high/extreme." },
+      { id: 24, cat: "Legislation", q: "Which of the following lists the standard Canadian pesticide classes?", opts: ["Indoor, Outdoor, Liquid, Dust", "Domestic, Commercial, Restricted, and Manufacturing", "Safe, Mild, Strong, Banned", "Public, Private, Export, Import"], ans: 1, exp: "Canada classifies pesticides as Domestic, Commercial, Restricted, and Manufacturing." },
+      { id: 25, cat: "Legislation", q: "Which provincial ministry administers the Integrated Pest Management Act and Regulation in British Columbia?", opts: ["BC Ministry of Transportation", "BC Ministry of Environment and Climate Change Strategy", "Health Canada solely", "City of Vancouver Engineering"], ans: 1, exp: "The BC Ministry of Environment and Climate Change Strategy administers the IPM Act and Regulation." },
+      { id: 26, cat: "Legislation", q: "Every pesticide legally sold, imported, or used in Canada must carry which unique federal identifier on its label?", opts: ["SIN Number", "PCP (Pest Control Products) Registration Number", "VIN Number", "MSDS Code"], ans: 1, exp: "All registered pesticides in Canada display a Pest Control Products (PCP) Act registration number." },
+      { id: 27, cat: "Storage", q: "Which of the following is a correct requirement for storing commercial pesticides?", opts: ["Store them near food and animal feed", "Keep them in a locked area clearly posted with warning signs", "Store them in unlabelled beverage bottles", "Keep them on open shelves accessible to customers"], ans: 1, exp: "Pesticide storage must be locked, secure, and posted with clear warning signs." },
+      { id: 28, cat: "Storage", q: "Which local emergency agency should be informed about the location of a commercial pesticide storage facility?", opts: ["The local Fire Department", "The postal service", "The nearest grocery store", "BC Ferries"], ans: 0, exp: "Notifying the local Fire Department helps protect first responders in the event of a fire or spill." },
+      { id: 29, cat: "Legislation", q: "Besides the date, location, and target pest, what product detail must be included on a pesticide application record?", opts: ["The colour of the technician's uniform", "The active ingredient / product name and PCP number (and amount used)", "The customer's date of birth", "The vehicle's tire pressure"], ans: 1, exp: "Records must identify the exact pesticide applied (product name, active ingredient, PCP number, and quantity)." },
+      { id: 30, cat: "Legislation", q: "True or False: Under BC IPM rules for certain residential/multi-unit structural treatments, advance written notice (such as 72 hours, depending on the scenario) must be provided to occupants.", opts: ["True", "False"], ans: 0, exp: "True — providing advance notice to occupants is a core requirement under BC IPM rules." },
+      { id: 31, cat: "Legislation", q: "True or False: Posting advance treatment notices (such as 48 hours prior) is a standard requirement before treating common areas in multi-unit buildings.", opts: ["True", "False"], ans: 0, exp: "True — common areas require posted advance notice so residents can take precautions." },
+      { id: 32, cat: "Environment", q: "Which environmental processes can cause a residual insecticide to move away from the target area and contaminate non-target sites?", opts: ["Freezing and melting", "Drift, runoff, or leaching", "Condensation only", "Photosynthesis"], ans: 1, exp: "Drift (air), runoff (surface water), and leaching (groundwater) are the main pathways for off-target movement." },
+      { id: 33, cat: "Legislation", q: "Does using a restricted poison bait for birds (such as Avitrol / 4-aminopyridine) require special authorization/permit and strict adherence to label restrictions?", opts: ["Yes", "No, it is a Domestic product"], ans: 0, exp: "Yes — restricted avicides require special authorization and strict compliance." },
+      { id: 34, cat: "Labels", q: "When an applicator sees 'Do NOT use in…' on the Tempo® label, what does that mean?", opts: ["It is optional if the client agrees", "It is never permitted to use it there under any circumstances", "It can be used at half the rate", "It can be used on weekends only"], ans: 1, exp: "The label is the law: prohibited uses are strictly forbidden." },
+      { id: 35, cat: "Safety", q: "What is the standard formula used to describe human risk from a pesticide?", opts: ["Risk = Weight × Volume", "Risk = Toxicity × Exposure", "Risk = Price × Dosage", "Risk = Humidity × Temperature"], ans: 1, exp: "Risk depends on both how toxic a product is and how much exposure occurs." },
+      { id: 36, cat: "Safety", q: "An oral LD50 of 200 mg/kg means that a dose of 200 mg per kilogram of body weight is estimated to:", opts: ["Repel 20% of pests", "Kill 50% (half) of a test animal population", "Cure 50% of symptoms", "Last for 50 days"], ans: 1, exp: "LD50 stands for Lethal Dose for 50% of a test population." },
+      { id: 37, cat: "Safety", q: "Why do certain parts of the body (such as the groin, armpits, scalp, and forehead) absorb pesticides much faster than the forearms?", opts: ["They have thicker skin", "They are warm, moist, or sweaty areas with higher skin permeability", "They are never covered by clothing", "They contain no blood vessels"], ans: 1, exp: "Warm, moist, sweaty skin areas absorb chemicals significantly faster." },
+      { id: 38, cat: "Safety", q: "What is the most common route of pesticide exposure for pest control applicators?", opts: ["Inhalation", "Dermal (getting pesticide on the skin)", "Ingestion", "Eye contact only"], ans: 1, exp: "Dermal (skin contact) accounts for the vast majority of applicator exposures." },
+      { id: 39, cat: "Safety", q: "Which of the following is generally NOT a key factor used to determine when it is safe to re-enter an office after a spray application?", opts: ["Ventilation and drying time", "The label's re-entry interval (REI)", "The specific product applied", "The total number of workers in the building"], ans: 3, exp: "The total number of workers does not change the product's re-entry safety requirement." },
+      { id: 40, cat: "Safety", q: "Which pesticide characteristic best helps protect indoor air quality and the applicator?", opts: ["Very high volatility and long persistence in the air", "Short residual life and low volatility (does not remain in the air)", "Strong lingering odour for several weeks", "Ability to evaporate quickly into ductwork"], ans: 1, exp: "Products that do not linger in the air reduce inhalation risk." },
+      { id: 41, cat: "Environment", q: "Which of the following practices is strictly WRONG when handling water and pesticides?", opts: ["Using an anti-backflow device when filling a tank", "Allowing pesticides to contaminate a water supply (e.g., via back-siphoning)", "Keeping mixing areas away from wells and drains", "Checking the hose before filling"], ans: 1, exp: "Never allow pesticides to contaminate a water supply." },
+      { id: 42, cat: "Safety", q: "What is the safest way to deploy rodent bait blocks in areas accessible to children, pets, or non-target wildlife?", opts: ["Loose behind refrigerators", "Inside locked, tamper-resistant bait stations", "Scattered inside open cardboard boxes", "Placed directly on top of countertops"], ans: 1, exp: "Tamper-resistant bait stations prevent accidental access by children and non-target animals." },
+      { id: 43, cat: "Equipment", q: "When should an empty liquid pesticide container be triple rinsed?", opts: ["Two weeks after finishing the job, into a storm drain", "Immediately while filling the spray tank, pouring the rinse water into the tank", "Once a year during spring cleaning", "Never, rinse water must always be thrown on grass"], ans: 1, exp: "Triple rinse immediately and pour the rinsate directly into your spray tank." },
+      { id: 44, cat: "Storage", q: "True or False: Pesticides must always remain in their original, undamaged container with the original label attached and legible.", opts: ["True", "False"], ans: 0, exp: "True — never transfer pesticides into food, drink, or unlabelled containers." },
+      { id: 45, cat: "Safety", q: "What is the recommended way to reduce pesticide residues when laundering contaminated work clothes?", opts: ["Wash them together with family laundry in cold water", "Wash them separately in hot water twice (double wash)", "Dry-clean them with regular suits", "Rinse them briefly in cold water and reuse immediately"], ans: 1, exp: "Wash pesticide-contaminated clothing separately from household laundry in hot water twice." },
+      { id: 46, cat: "Safety", q: "Where should you look first to decide what Personal Protective Equipment (PPE) is required for a pesticide application?", opts: ["Ask a coworker what they usually wear", "Read and follow the pesticide label (and check the SDS for extra details)", "Look at the product's price", "Check social media reviews"], ans: 1, exp: "The pesticide label legally specifies the minimum required PPE." },
+      { id: 47, cat: "Safety", q: "During which task is an applicator typically most exposed to concentrated pesticides?", opts: ["Driving to the job site", "Mixing and loading the pesticide concentrate", "Writing the invoice", "Locking the truck"], ans: 1, exp: "Mixing and loading involves handling the undiluted concentrate and carries the highest exposure risk." },
+      { id: 48, cat: "Safety", q: "If a pesticide label requires chemical-resistant gloves without specifying the exact material, which material is a reliable standard choice?", opts: ["Cotton", "Leather", "Nitrile", "Wool"], ans: 2, exp: "Nitrile (or butyl/neoprene) offers reliable chemical resistance; do not use cloth or leather." },
+      { id: 49, cat: "Safety", q: "When applying pesticide dusts/powders, what type of respiratory protection is commonly required?", opts: ["A cotton scarf", "A NIOSH-approved dust/particulate mask or respirator (as required by the label)", "No protection is ever needed for dusts", "Safety glasses only"], ans: 1, exp: "Use a NIOSH-approved particulate/dust mask or respirator as directed on the label." },
+      { id: 50, cat: "Safety", q: "During an indoor pesticide application (such as a space or perimeter treatment), how should windows typically be kept?", opts: ["Wide open with fans blowing outward", "All windows closed during application (then ventilated afterward as directed)", "Removed completely", "Half-open with AC running at full speed"], ans: 1, exp: "Keep windows closed during the treatment, then ventilate per the label before re-entry." },
+      { id: 51, cat: "Safety", q: "Which type of indoor application typically requires the longest re-entry time before occupants can safely return?", opts: ["Placing a sealed gel bait dot inside a hinge", "Space spraying / fogging (e.g., killing flies in cool, enclosed spaces)", "Installing a mechanical snap trap", "Placing a glue board under a fridge"], ans: 1, exp: "Space sprays and fogging leave droplets/vapours suspended in the air and require extended ventilation/re-entry times." },
+      { id: 52, cat: "IPM & Pests", q: "Where are silverfish most commonly found inside a building?", opts: ["Dry, sunny attics", "Cool, damp areas such as bathrooms and tiled floors", "Inside hot ovens", "High up in exterior trees"], ans: 1, exp: "Silverfish thrive in cool, damp environments like bathrooms and basements." },
+      { id: 53, cat: "Emergencies", q: "If a forklift punctures a pallet of liquid pesticide in a warehouse, what must you do FIRST before approaching to clean it up?", opts: ["Immediately mop it up in street clothes", "Wait and put on the proper PPE before approaching the spill", "Hose it straight down the nearest floor drain", "Leave it unattended and go to lunch"], ans: 1, exp: "Protect yourself first by putting on appropriate PPE before approaching a spill." },
+      { id: 54, cat: "Emergencies", q: "Which of the following materials can be used to help absorb a liquid pesticide spill?", opts: ["Activated charcoal (or clay/kitty litter/spill pads)", "Hot soapy water", "Gasoline", "Compressed air"], ans: 0, exp: "Dry inert absorbents like activated charcoal, clay, or kitty litter soak up liquid spills safely." },
+      { id: 55, cat: "Emergencies", q: "If liquid pesticide concentrate accidentally splashes into an applicator's eyes, what is the immediate first-aid action?", opts: ["Rub eyes firmly with a dry towel", "Flush eyes immediately with clean running water for 15–20 minutes, then seek medical attention / call 911", "Wait 1 hour to see if irritation goes away", "Put eye drops in without rinsing"], ans: 1, exp: "Immediate, continuous flushing with clean water for 15–20 minutes is critical for eye exposures." },
+      { id: 56, cat: "Emergencies", q: "What should you do immediately if liquid pesticide spills on your shirt?", opts: ["Keep working until the end of the day", "Remove the contaminated shirt immediately and wash the skin underneath", "Spray perfume over it", "Put a jacket over the shirt"], ans: 1, exp: "Remove contaminated clothing immediately to stop ongoing skin absorption." },
+      { id: 57, cat: "Emergencies", q: "If you find a child unconscious after suspected pesticide exposure/ingestion, what should you do?", opts: ["Force the child to drink milk", "Call 911 / the Poison Control Centre immediately and follow their instructions", "Induce vomiting immediately", "Wait for the child to wake up"], ans: 1, exp: "Do not induce vomiting unless instructed by medical professionals; call 911/Poison Control immediately." },
+      { id: 58, cat: "Emergencies", q: "If a toxic liquid pesticide concentrate spills heavily onto your work pants, what is the recommended action?", opts: ["Wear them again tomorrow after hanging them outside", "Remove the pants immediately and dispose of them safely (do not reuse)", "Wash them with your children's clothes", "Wipe them with a paper towel only"], ans: 1, exp: "Clothing soaked with concentrated pesticide should be discarded safely, not reused." },
+      { id: 59, cat: "Equipment", q: "Which component on a compressed-air sprayer allows the applicator to monitor the operating pressure?", opts: ["Nozzle", "Pressure gauge", "Hose clamp", "Gasket"], ans: 1, exp: "The pressure gauge displays the internal tank pressure in PSI or kPa." },
+      { id: 60, cat: "Equipment", q: "Which part at the tip of the spray wand controls the spray pattern and droplet size?", opts: ["Pump handle", "Tank cap", "Nozzle", "Carry strap"], ans: 2, exp: "The nozzle shapes the spray pattern and determines droplet size." },
+      { id: 61, cat: "Safety", q: "Why does using a ready-to-use bait program generally result in less contamination than broadcast liquid spraying?", opts: ["Baits contain zero active ingredients", "No mixing is required, and the pesticide stays contained in targeted stations/dots", "Baits evaporate into clean air", "They are applied to ceilings only"], ans: 1, exp: "Ready-to-use baits minimize handler exposure and keep pesticide strictly targeted." },
+      { id: 62, cat: "Math", q: "An insecticide label specifies an Ultra-Low Volume (ULV) rate of 38 mL per 100 m³. How much product is required to treat a room measuring 300 m³?", opts: ["38 mL", "76 mL", "114 mL", "152 mL"], ans: 2, exp: "300 m³ ÷ 100 m³ = 3. Multiply 38 mL × 3 = 114 mL." },
+      { id: 63, cat: "Math", q: "A building has 84 suites (12 bait placements per suite), 7 laundry rooms (2 each), and 16 common-area placements. How many total placements are there? (Multiply by ¼ block for 259.5 blocks, or ×2 for 2,076.)", opts: ["259.5 blocks (at ¼ block each) / 2,076 (at 2 each)", "1,008 total placements", "1,038 ÷ 2 = 519", "840 total placements"], ans: 0, exp: "(84×12) + (7×2) + 16 = 1,008 + 14 + 16 = 1,038 placements." },
+      { id: 64, cat: "Math", q: "If your calculation shows that a job requires 28.82 boxes of product, how many whole boxes should you purchase/take?", opts: ["28 boxes", "28.5 boxes", "29 boxes", "30 boxes"], ans: 2, exp: "Round UP to whole boxes/containers so you don't run short." },
+      { id: 65, cat: "Math", q: "How many millilitres (mL) of pesticide product are needed to fill a 3.79 L (1 US gal) tank sprayer at a 5% concentration?", opts: ["18.95 mL", "37.9 mL", "189.5 mL", "379 mL"], ans: 2, exp: "3,790 mL × 0.05 = 189.5 mL." },
+      { id: 66, cat: "Safety", q: "When discussing a general indoor spray application with a customer, what is the standard minimum advice for how long people and pets must stay off treated surfaces?", opts: ["5 minutes", "Until the spray has completely dried (or longer if required by the label)", "1 week", "No waiting time is needed"], ans: 1, exp: "Advise occupants and pets to stay off treated surfaces until completely dry (or longer per the label)." },
+      { id: 67, cat: "Safety", q: "What distinguishes a professional, compliant pest control applicator when using a respirator?", opts: ["Sharing one respirator among all technicians", "Wearing a clean, properly fitted respirator with the correct cartridges for the product", "Removing the filters so it is easier to breathe", "Only wearing it after feeling dizzy"], ans: 1, exp: "Proper fit, cleanliness, and the right NIOSH cartridges are essential for respiratory protection." },
+      { id: 68, cat: "Labels", q: "According to the Tempo® label/training guidance, how long must unprotected people generally stay out after application?", opts: ["10 minutes", "2 hours after application (and until dried)", "12 hours", "72 hours"], ans: 1, exp: "Unprotected people must stay out for at least 2 hours after a Tempo® application." },
+      { id: 69, cat: "Labels", q: "When applying Tempo® under conditions specified on the label (such as indoor/overhead/enclosed applications), must the applicator wear a respirator?", opts: ["Yes", "No"], ans: 0, exp: "Yes — follow the exact PPE/respirator requirements listed on the Tempo® label." },
+      { id: 70, cat: "Labels", q: "According to the Dragnet® label, how far from any body of water (buffer zone) must you stay when applying the product?", opts: ["1 metre", "5 metres", "15 metres", "100 metres"], ans: 2, exp: "Keep at least 15 metres away from any body of water when applying Dragnet®." },
+      { id: 71, cat: "IPM & Pests", q: "What is a key structural/cultural measure to help control subterranean termites?", opts: ["Watering the soil next to the foundation daily", "Removing wood siding or wood-to-soil contact (eliminating the source/moisture)", "Leaving scrap lumber against the house", "Painting over mud tubes"], ans: 1, exp: "Eliminating wood-to-soil contact and moisture removes the termites' primary food source and access." },
+      { id: 72, cat: "Labels", q: "True or False: Dragnet® (permethrin) is highly toxic to bees.", opts: ["True", "False"], ans: 0, exp: "True — pyrethroids like permethrin are highly toxic to bees." },
+      { id: 73, cat: "Labels", q: "True or False: Before treating inside a restaurant or food-handling area, food and food-contact surfaces must be removed or properly covered.", opts: ["True", "False"], ans: 0, exp: "True — do not contaminate food or food-preparation surfaces." },
+      { id: 74, cat: "Labels", q: "True or False: If a pesticide label states the product is NOT to be used in fogging equipment, using a fogger is strictly prohibited.", opts: ["True", "False"], ans: 0, exp: "True — the label is the law." },
+      { id: 75, cat: "Labels", q: "True or False: Certain structural pesticide treatments are prohibited in occupied hospital patient rooms/wards per the label.", opts: ["True", "False"], ans: 0, exp: "True — sensitive sites like occupied hospital wards have strict label prohibitions." },
+      { id: 76, cat: "Labels", q: "True or False: The active ingredient in Tempo® is permethrin.", opts: ["True", "False"], ans: 1, exp: "False — Tempo® uses cyfluthrin / beta-cyfluthrin. Dragnet® uses permethrin." },
+      { id: 77, cat: "Labels", q: "True or False: Both Tempo® (cyfluthrin) and Dragnet® (permethrin) belong to the same chemical family (pyrethroids).", opts: ["True", "False"], ans: 0, exp: "True — both are synthetic pyrethroids." },
+      { id: 78, cat: "Equipment", q: "Which type of equipment is commonly used to apply pesticide dusts into cracks and crevices?", opts: ["Garden watering can", "Bulb duster / hand duster", "Pressure washer", "Paint roller"], ans: 1, exp: "A bulb or hand duster applies light, even puffs of dust into cracks and crevices." },
+      { id: 79, cat: "Math", q: "If a termite treatment requires 1 mL per linear foot, how many mL of product are needed for 750 linear feet?", opts: ["75 mL", "375 mL", "750 mL", "1,500 mL"], ans: 2, exp: "1 mL/ft × 750 ft = 750 mL." },
+      { id: 80, cat: "Math", q: "Based on the Tempo® label dilution rate for carpenter ants, approximately how many grams of product are needed for a 3.87 L mix?", opts: ["5 grams", "19 grams", "50 grams", "100 grams"], ans: 1, exp: "Approx. 19 grams for a 3.87 L carpenter ant mix (verify against the exact Tempo® label table)." },
+      { id: 81, cat: "IPM & Pests", q: "In structural IPM, how is an action threshold for rodents determined?", opts: ["Health and contamination risks", "Customer tolerance (often zero indoors)", "Regulatory/food safety standards", "All of the above"], ans: 3, exp: "All of these factors determine the action threshold for rodents." },
+      { id: 82, cat: "IPM & Pests", q: "Why is a systematic inspection important in Integrated Pest Management (IPM)?", opts: ["It accurately identifies the pest", "It locates harbourage, food, water, and entry points", "It determines the extent of the infestation and the safest control method", "All of the above"], ans: 3, exp: "A thorough inspection is the foundation of a successful IPM program." },
+      { id: 83, cat: "IPM & Pests", q: "What is the most effective method to directly reduce/control an active rat population without using poison (rodenticides)?", opts: ["Trapping (mechanical/physical control)", "Applying residual insecticide dust", "Using anticoagulant bait blocks", "Spraying air freshener"], ans: 0, exp: "Trapping is the primary mechanical/physical method to control rats without poison." }
+    ];
+
+    const STORAGE_BEST = "bc_pest_best_score";
+    const STORAGE_SAVED = "bc_pest_saved_ids";
+
+    let selectedCategory = "All";
+    let deck = [];
+    let currentIndex = 0;
+    let correctCount = 0;
+    let answeredCount = 0;
+    let missedQuestions = [];
+    let categoryStats = {};
+    let currentAnswered = false;
+    let timerInterval = null;
+    let secondsRemaining = 3 * 3600;
+    let activeMode = "selected";
+
+    function getSavedIds() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_SAVED) || "[]"); }
+      catch { return []; }
+    }
+
+    function setSavedIds(ids) {
+      localStorage.setItem(STORAGE_SAVED, JSON.stringify(ids));
+      updateHomeInfo();
+    }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function buildCategoryChips() {
+      const cats = ["All", ...Array.from(new Set(ALL_QUESTIONS.map(q => q.cat)))];
+      const container = document.getElementById("category-chips");
+      container.innerHTML = "";
+      cats.forEach(cat => {
+        const count = cat === "All" ? ALL_QUESTIONS.length : ALL_QUESTIONS.filter(q => q.cat === cat).length;
+        const btn = document.createElement("button");
+        btn.className = "chip" + (cat === selectedCategory ? " active" : "");
+        btn.textContent = `${cat} (${count})`;
+        btn.onclick = () => {
+          selectedCategory = cat;
+          buildCategoryChips();
+          document.getElementById("start-btn").textContent = `Start Practice (${count} Questions)`;
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function updateHomeInfo() {
+      const best = localStorage.getItem(STORAGE_BEST);
+      document.getElementById("best-score-label").textContent = best ? `${best}%` : "—";
+      const saved = getSavedIds();
+      document.getElementById("saved-count-label").textContent = saved.length;
+      const savedBtn = document.getElementById("start-saved-btn");
+      if (saved.length > 0) {
+        savedBtn.textContent = `Practice Saved Questions (${saved.length} ★)`;
+        savedBtn.classList.remove("hidden");
+      } else {
+        savedBtn.classList.add("hidden");
+      }
+    }
+
+    function formatTime(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return [h, m, s].map(v => String(v).padStart(2, "0")).join(":");
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      const useTimer = document.getElementById("timer-toggle").checked;
+      const el = document.getElementById("timer-text");
+      if (!useTimer) {
+        el.classList.add("hidden");
+        return;
+      }
+      el.classList.remove("hidden");
+      secondsRemaining = 3 * 3600;
+      el.textContent = formatTime(secondsRemaining);
+      timerInterval = setInterval(() => {
+        secondsRemaining--;
+        if (secondsRemaining <= 0) {
+          clearInterval(timerInterval);
+          showResults();
+        } else {
+          el.textContent = formatTime(secondsRemaining);
+        }
+      }, 1000);
+    }
+
+    function goHome() {
+      clearInterval(timerInterval);
+      document.getElementById("quiz-screen").classList.add("hidden");
+      document.getElementById("result-screen").classList.add("hidden");
+      document.getElementById("stats-bar").classList.add("hidden");
+      document.getElementById("start-screen").classList.remove("hidden");
+      updateHomeInfo();
+      buildCategoryChips();
+    }
+
+    function startQuiz(mode) {
+      activeMode = mode;
+      let source = ALL_QUESTIONS;
+      if (mode === "missed") {
+        source = missedQuestions;
+      } else if (mode === "saved") {
+        const saved = getSavedIds();
+        source = ALL_QUESTIONS.filter(q => saved.includes(q.id));
+      } else if (selectedCategory !== "All") {
+        source = ALL_QUESTIONS.filter(q => q.cat === selectedCategory);
+      }
+
+      if (!source.length) return;
+
+      deck = shuffle(source);
+      currentIndex = 0;
+      correctCount = 0;
+      answeredCount = 0;
+      missedQuestions = [];
+      categoryStats = {};
+
+      document.getElementById("start-screen").classList.add("hidden");
+      document.getElementById("result-screen").classList.add("hidden");
+      document.getElementById("stats-bar").classList.remove("hidden");
+      document.getElementById("quiz-screen").classList.remove("hidden");
+
+      startTimer();
+      updateStats();
+      renderQuestion();
+    }
+
+    function updateStats() {
+      const total = deck.length;
+      const pct = answeredCount === 0 ? 0 : (correctCount / answeredCount) * 100;
+      const pctText = pct.toFixed(1) + "%";
+
+      document.getElementById("progress-text").textContent = `Q ${Math.min(currentIndex + 1, total)} / ${total}`;
+      document.getElementById("score-text").textContent = `${correctCount} / ${answeredCount} (${pctText})`;
+
+      const fill = document.getElementById("progress-fill");
+      fill.style.width = `${(answeredCount / total) * 100}%`;
+
+      const badge = document.getElementById("status-badge");
+      if (answeredCount === 0) {
+        badge.className = "badge badge-neutral";
+        badge.textContent = "Target: 75%";
+        fill.style.background = "var(--accent)";
+      } else if (pct >= 75) {
+        badge.className = "badge badge-pass";
+        badge.textContent = `PASSING`;
+        fill.style.background = "var(--pass)";
+      } else {
+        badge.className = "badge badge-fail";
+        badge.textContent = `BELOW 75%`;
+        fill.style.background = "var(--fail)";
+      }
+    }
+
+    function toggleSaveCurrent() {
+      const q = deck[currentIndex];
+      const saved = getSavedIds();
+      const idx = saved.indexOf(q.id);
+      if (idx === -1) saved.push(q.id);
+      else saved.splice(idx, 1);
+      setSavedIds(saved);
+      updateStarButton(q.id);
+    }
+
+    function updateStarButton(id) {
+      const saved = getSavedIds().includes(id);
+      const btn = document.getElementById("star-btn");
+      btn.textContent = saved ? "★ Saved" : "☆ Save";
+      btn.classList.toggle("saved", saved);
+    }
+
+    function renderQuestion() {
+      currentAnswered = false;
+      const q = deck[currentIndex];
+      document.getElementById("q-category").textContent = q.cat;
+      document.getElementById("q-original").textContent = `Orig #${q.id}`;
+      document.getElementById("q-text").textContent = q.q;
+      updateStarButton(q.id);
+
+      const expBox = document.getElementById("explanation-box");
+      expBox.classList.remove("show");
+      expBox.textContent = "";
+
+      const nextBtn = document.getElementById("next-btn");
+      nextBtn.classList.add("hidden");
+      nextBtn.textContent = currentIndex === deck.length - 1 ? "Finish & View Results" : "Next Question →";
+
+      const container = document.getElementById("options-container");
+      container.innerHTML = "";
+
+      const optionObjs = q.opts.map((text, idx) => ({ text, isCorrect: idx === q.ans }));
+      const shuffledOpts = shuffle(optionObjs);
+
+      shuffledOpts.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.dataset.index = i;
+        btn.innerHTML = `<span class="option-key">${i + 1}.</span><span>${opt.text}</span>`;
+        btn.onclick = () => selectAnswer(btn, opt.isCorrect, shuffledOpts, q);
+        container.appendChild(btn);
+      });
+    }
+
+    function selectAnswer(selectedBtn, isCorrect, shuffledOpts, q) {
+      if (currentAnswered) return;
+      currentAnswered = true;
+
+      const buttons = document.querySelectorAll(".option-btn");
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (shuffledOpts[idx].isCorrect) btn.classList.add("correct");
+      });
+
+      if (!categoryStats[q.cat]) categoryStats[q.cat] = { correct: 0, total: 0 };
+      categoryStats[q.cat].total++;
+
+      answeredCount++;
+      if (isCorrect) {
+        correctCount++;
+        categoryStats[q.cat].correct++;
+      } else {
+        selectedBtn.classList.add("incorrect");
+        missedQuestions.push(q);
+      }
+
+      const expBox = document.getElementById("explanation-box");
+      expBox.textContent = (isCorrect ? "✓ Correct! " : "✗ Incorrect. ") + q.exp;
+      expBox.classList.add("show");
+
+      document.getElementById("next-btn").classList.remove("hidden");
+      updateStats();
+    }
+
+    function nextQuestion() {
+      currentIndex++;
+      if (currentIndex >= deck.length) {
+        showResults();
+      } else {
+        updateStats();
+        renderQuestion();
+      }
+    }
+
+    function showResults() {
+      clearInterval(timerInterval);
+      document.getElementById("quiz-screen").classList.add("hidden");
+      document.getElementById("result-screen").classList.remove("hidden");
+
+      const total = deck.length;
+      const pct = total === 0 ? 0 : (correctCount / total) * 100;
+      const passed = pct >= 75;
+
+      if (activeMode === "selected" && selectedCategory === "All" && answeredCount === ALL_QUESTIONS.length) {
+        const prevBest = parseFloat(localStorage.getItem(STORAGE_BEST) || "0");
+        if (pct > prevBest) localStorage.setItem(STORAGE_BEST, pct.toFixed(1));
+      }
+
+      const pctEl = document.getElementById("final-pct");
+      pctEl.textContent = pct.toFixed(1) + "%";
+      pctEl.style.color = passed ? "var(--pass)" : "var(--fail)";
+
+      const statusEl = document.getElementById("final-status");
+      statusEl.textContent = passed ? "PASS (≥ 75%)" : "FAIL (< 75%)";
+      statusEl.className = "status " + (passed ? "badge-pass" : "badge-fail");
+
+      document.getElementById("final-details").textContent =
+        `You answered ${correctCount} out of ${total} questions correctly.`;
+
+      const bd = document.getElementById("category-breakdown");
+      bd.innerHTML = "";
+      Object.entries(categoryStats).forEach(([cat, st]) => {
+        const cp = (st.correct / st.total) * 100;
+        const color = cp >= 75 ? "var(--pass)" : "var(--fail)";
+        const item = document.createElement("div");
+        item.className = "breakdown-item";
+        item.innerHTML = `
+          <div class="breakdown-head">
+            <span>${cat}</span>
+            <span>${st.correct}/${st.total} (${cp.toFixed(0)}%)</span>
+          </div>
+          <div class="mini-track">
+            <div class="mini-fill" style="width:${cp}%; background:${color};"></div>
+          </div>
+        `;
+        bd.appendChild(item);
+      });
+
+      const retryWrongBtn = document.getElementById("retry-wrong-btn");
+      if (missedQuestions.length > 0) {
+        retryWrongBtn.textContent = `Practice Missed Questions Only (${missedQuestions.length})`;
+        retryWrongBtn.classList.remove("hidden");
+      } else {
+        retryWrongBtn.classList.add("hidden");
+      }
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (document.getElementById("quiz-screen").classList.contains("hidden")) return;
+      if (!currentAnswered && ["1", "2", "3", "4"].includes(e.key)) {
+        const btns = document.querySelectorAll(".option-btn");
+        const idx = parseInt(e.key, 10) - 1;
+        if (btns[idx]) btns[idx].click();
+      } else if (currentAnswered && (e.key === "Enter" || e.key === "ArrowRight")) {
+        nextQuestion();
+      }
+    });
+
+    buildCategoryChips();
+    updateHomeInfo();
+  </script>
+</body>
+</html>
